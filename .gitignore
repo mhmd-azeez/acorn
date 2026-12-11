@@ -1,0 +1,4 @@
+acorn
+*.o
+blob.bin
+docs/sysroot/

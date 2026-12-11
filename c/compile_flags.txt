@@ -1,0 +1,4 @@
+-I
+../docs/sysroot
+-I
+../docs/sysroot/aarch64-linux-gnu
