@@ -2,3 +2,9 @@ acorn
 *.o
 blob.bin
 docs/sysroot/
+
+# cargo, if someone builds without CARGO_TARGET_DIR
+rust/target/
+
+# personal editor config: hardcodes this machine's lima instance
+.nvim.lua
