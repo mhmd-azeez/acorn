@@ -1,10 +1,15 @@
 acorn
 *.o
 blob.bin
+!rust/images/blob.bin
 docs/sysroot/
 
 # cargo, if someone builds without CARGO_TARGET_DIR
 rust/target/
+
+# generated from linux.dts.in by `make dtb`
+rust/images/linux.dts
+rust/images/linux.dtb
 
 # personal editor config: hardcodes this machine's lima instance
 .nvim.lua

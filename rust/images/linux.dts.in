@@ -1,0 +1,65 @@
+/dts-v1/;
+
+// Minimal arm64 machine description for milestone 1.
+// Two address cells and two size cells everywhere: every reg is <hi lo hi lo>.
+// No interrupt controller yet: with earlycon= and keep_bootcon, the kernel
+// prints without one, and stalls later in rest_init (that is milestone 2).
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "linux,dummy-virt";
+	interrupt-parent = <&gic>;
+
+	gic: intc@8000000 {
+		compatible = "arm,gic-v3";
+		interrupt-controller;
+		#interrupt-cells = <3>;
+		// distributor, then one 0x20000 redistributor block per vCPU
+		reg = <0x0 0x08000000 0x0 0x10000>,
+		      <0x0 0x080A0000 0x0 0x20000>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		// PPIs 13/14 are the virtual timer, 11/10 the physical one
+		interrupts = <1 13 4>, <1 14 4>, <1 11 4>, <1 10 4>;
+		always-on;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0 earlycon=uart8250,mmio,0x09000000 rdinit=/init panic=-1 loglevel=8";
+		stdout-path = "/serial@9000000";
+		linux,initrd-start = <0x0 0x48000000>;
+		linux,initrd-end   = <0x0 @INITRD_END@>; // filled in by make dtb
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x10000000>; // 256 MiB at 0x4000_0000
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,arm-v8";
+			reg = <0x0>;
+			enable-method = "psci"; // SMP bring-up and shutdown go through /psci
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "hvc"; // matches the PSCI_0_2 feature on the vCPU
+	};
+
+	serial@9000000 {
+		compatible = "ns16550a";
+		reg = <0x0 0x09000000 0x0 0x1000>;
+		clock-frequency = <1843200>;
+		interrupts = <0 1 1>; // SPI 1, edge rising: the VMM pulses the line
+	};
+};
