@@ -4,19 +4,11 @@ use vm_memory::{Bytes, GuestAddress, GuestMemoryBackend, GuestMemoryMmap};
 use std::{mem::offset_of};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-// arm64 instructions, 4 bytes each, little-endian; see c/blob.S
-const CODE: [u8; 32] = [
-    0x01, 0x00, 0x84, 0xd2, // movz x1, #0x2000   dest addr
-    0x40, 0x00, 0x80, 0x52, // movz w0, #2        addend
-    0x00, 0x00, 0x00, 0x0b, // add  w0, w0, w0    2+2
-    0x00, 0xc0, 0x00, 0x11, // add  w0, w0, #48   '0' + 4
-    0x20, 0x00, 0x00, 0x39, // strb w0, [x1]      MMIO exit
-    0x00, 0x80, 0xb0, 0x52, // movz w0, #0x8400, lsl 16
-    0x00, 0x01, 0x80, 0x72, // movk w0, #8        SYSTEM_OFF
-    0x02, 0x00, 0x00, 0xd4, // hvc  #0            power off
-];
-
 fn main() -> Result<()> {
+   
+    let path = std::env::args().nth(1).ok_or("usage: acorn <image>")?;
+    let image = std::fs::read(path)?;
+
     println!("Safe Acorn!");
 
     let kvm = Kvm::new()?;
@@ -29,7 +21,7 @@ fn main() -> Result<()> {
     let vm = kvm.create_vm()?;
     
     let mem: GuestMemoryMmap = GuestMemoryMmap::from_ranges(&[(GuestAddress(0x1000), 0x1000)])?;
-    mem.write_slice(&CODE, GuestAddress(0x1000))?;
+    mem.write_slice(&image, GuestAddress(0x1000))?;
     
     let region = kvm_userspace_memory_region {
         slot: 0,
